@@ -44,3 +44,19 @@ MySQL's default is REPEATABLE READ. This project uses READ COMMITTED for its tra
   "SELECT, then UPDATE" would double-book under both levels.
 - READ COMMITTED takes far fewer gap locks, so there is less waiting and fewer deadlocks.
 - Each statement sees the latest committed data, so a retry never works with an old snapshot.
+
+## Holds, payment and idempotency
+
+```
+HELD ──pay──▶ CONFIRMED ──cancel──▶ CANCELLED
+  ├──10 min──▶ EXPIRED
+  └──cancel──▶ CANCELLED
+```
+
+- `held_until` in MySQL is the source of truth. A BullMQ job releases expired holds every 15 seconds.
+  Paying checks the time too, so a late job can never let an expired hold through.
+- Pay, cancel and expire all lock the booking row first, so they run one after another.
+- `POST /api/bookings` and `POST /api/bookings/:id/pay` need an `Idempotency-Key` header.
+  Same key = same saved result. The key is stored in the same transaction as the booking, with
+  `UNIQUE (user_id, idempotency_key)`. A failed request does not use up its key.
+- The payment is a mock and always succeeds. With a real provider, never call it while holding row locks.

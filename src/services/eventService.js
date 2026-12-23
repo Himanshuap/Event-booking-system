@@ -30,8 +30,8 @@ async function listEvents({ city, from, to, cursor, limit }) {
   return { events, nextCursor };
 }
 
-async function getEvent(id) {
-  const event = await eventRepository.findById(id);
+async function getEvent(id, db) {
+  const event = await eventRepository.findById(id, db);
   if (!event) throw httpError('Event not found', 404);
   return event;
 }

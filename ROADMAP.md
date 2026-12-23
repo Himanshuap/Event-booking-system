@@ -23,7 +23,7 @@ The core problem: many people try to book the same seat at the same moment. Exac
 - Concurrency test: 100 parallel requests for 1 seat → exactly 1 success, for BOTH strategies
 - README note: isolation level used and why
 
-## Phase 3 — Holds, payment, idempotency
+## Phase 3 — Holds, payment, idempotency ✅
 - Booking states: HELD → CONFIRMED / EXPIRED / CANCELLED (only valid moves allowed)
 - Hold lasts 10 minutes (held_until in MySQL = source of truth)
 - Expired holds released automatically by a repeating background job (BullMQ on Redis)

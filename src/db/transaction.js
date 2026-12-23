@@ -1,6 +1,7 @@
+const { setTimeout: sleep } = require('timers/promises');
 const pool = require('./pool');
 
-const MAX_ATTEMPTS = 3;
+const MAX_ATTEMPTS = 5;
 
 async function runOnce(work) {
   const connection = await pool.getConnection();
@@ -27,6 +28,8 @@ async function withTransaction(work) {
       return await runOnce(work);
     } catch (err) {
       if (err.code !== 'ER_LOCK_DEADLOCK' || attempt === MAX_ATTEMPTS) throw err;
+      // A short random wait, so the same transactions do not collide again
+      await sleep(Math.random() * 20 * attempt);
     }
   }
 }

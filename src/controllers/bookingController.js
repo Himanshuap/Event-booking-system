@@ -1,8 +1,33 @@
 const bookingService = require('../services/bookingService');
 
 async function create(req, res) {
-  const booking = await bookingService.holdSeats({ userId: req.user.id, ...req.valid.body });
+  const booking = await bookingService.holdSeats({
+    ...req.valid.body,
+    userId: req.user.id,
+    idempotencyKey: req.valid.headers['idempotency-key'],
+  });
   res.status(201).json({ booking });
 }
 
-module.exports = { create };
+async function pay(req, res) {
+  const booking = await bookingService.payBooking({
+    userId: req.user.id,
+    bookingId: req.valid.params.id,
+    idempotencyKey: req.valid.headers['idempotency-key'],
+  });
+  res.json({ booking });
+}
+
+async function cancel(req, res) {
+  const booking = await bookingService.cancelBooking({
+    userId: req.user.id,
+    bookingId: req.valid.params.id,
+  });
+  res.json({ booking });
+}
+
+async function list(req, res) {
+  res.json({ bookings: await bookingService.listBookings(req.user.id) });
+}
+
+module.exports = { create, pay, cancel, list };

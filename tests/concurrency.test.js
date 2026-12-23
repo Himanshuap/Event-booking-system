@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const http = require('http');
 const app = require('../src/app');
 const env = require('../src/config/env');
@@ -18,7 +19,11 @@ afterAll(() => new Promise((resolve) => server.close(resolve)));
 async function book(token, eventId, seatIds) {
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+      'Idempotency-Key': crypto.randomUUID(),
+    },
     body: JSON.stringify({ eventId, seatIds }),
   });
   await res.arrayBuffer();

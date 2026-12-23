@@ -10,4 +10,9 @@ const createBookingSchema = z.object({
     .refine((ids) => new Set(ids).size === ids.length, 'Seats must be unique'),
 });
 
-module.exports = { createBookingSchema };
+// Any unique string from the client, for example a UUID
+const idempotencyHeader = z.object({
+  'idempotency-key': z.string('is required').trim().min(1).max(100),
+});
+
+module.exports = { createBookingSchema, idempotencyHeader };

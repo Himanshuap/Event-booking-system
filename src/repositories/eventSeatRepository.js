@@ -70,6 +70,45 @@ async function holdIfVersion(db, { id, version, bookingId, holdMinutes }) {
   return result.affectedRows === 1;
 }
 
+// MySQL compares the times, so there is one clock even with several app servers
+async function hasExpiredHold(db, bookingId) {
+  const [[row]] = await db.query(
+    'SELECT COUNT(*) AS expired FROM event_seats WHERE booking_id = ? AND held_until <= NOW(3)',
+    [bookingId]
+  );
+  return row.expired > 0;
+}
+
+async function findExpiredBookingIds(limit) {
+  const [rows] = await pool.query(
+    `SELECT DISTINCT booking_id AS bookingId
+     FROM event_seats
+     WHERE status = 'HELD' AND held_until <= NOW(3)
+     LIMIT ?`,
+    [limit]
+  );
+  return rows.map((row) => row.bookingId);
+}
+
+async function markBooked(db, bookingId) {
+  await db.query(
+    `UPDATE event_seats
+     SET status = 'BOOKED', held_until = NULL, version = version + 1
+     WHERE booking_id = ?`,
+    [bookingId]
+  );
+}
+
+async function release(db, bookingId) {
+  await db.query(
+    `UPDATE event_seats
+     SET status = 'AVAILABLE', booking_id = NULL, held_until = NULL, version = version + 1
+     WHERE booking_id = ?`,
+    [bookingId]
+  );
+}
+
 module.exports = {
   createForEvent, findSeatMap, findByIds, lockByIds, holdLocked, holdIfVersion,
+  hasExpiredHold, findExpiredBookingIds, markBooked, release,
 };

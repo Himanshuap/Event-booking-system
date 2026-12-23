@@ -40,8 +40,8 @@ async function findPage({ city, from, to, cursor, limit }) {
   return rows;
 }
 
-async function findById(id) {
-  const [rows] = await pool.query(
+async function findById(id, db = pool) {
+  const [rows] = await db.query(
     `SELECT e.id, e.name, e.starts_at AS startsAt, v.name AS venue, v.city
      FROM events e
      JOIN venues v ON v.id = e.venue_id

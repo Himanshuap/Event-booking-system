@@ -25,4 +25,5 @@ module.exports = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
   lockStrategy,
   holdMinutes: Number(process.env.HOLD_MINUTES || 10),
+  expiryJobEveryMs: Number(process.env.EXPIRY_JOB_EVERY_MS || 15000),
 };

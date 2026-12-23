@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const request = require('supertest');
 const app = require('../src/app');
 const pool = require('../src/db/pool');
@@ -36,8 +37,9 @@ const get = (url, token) => {
   return token ? req.set('Authorization', `Bearer ${token}`) : req;
 };
 
-const post = (url, token, body = {}) => {
-  const req = request(app).post(url).send(body);
+// Sends a new Idempotency-Key each time, unless the test passes its own
+const post = (url, token, body = {}, key = crypto.randomUUID()) => {
+  const req = request(app).post(url).set('Idempotency-Key', key).send(body);
   return token ? req.set('Authorization', `Bearer ${token}`) : req;
 };
 
