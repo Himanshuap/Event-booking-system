@@ -6,6 +6,11 @@ if (missing.length > 0) {
   throw new Error(`Missing environment variables: ${missing.join(', ')}`);
 }
 
+const lockStrategy = process.env.LOCK_STRATEGY || 'pessimistic';
+if (!['pessimistic', 'optimistic'].includes(lockStrategy)) {
+  throw new Error('LOCK_STRATEGY must be pessimistic or optimistic');
+}
+
 module.exports = {
   port: Number(process.env.PORT || 3000),
   db: {
@@ -18,4 +23,6 @@ module.exports = {
   redisUrl: process.env.REDIS_URL,
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
+  lockStrategy,
+  holdMinutes: Number(process.env.HOLD_MINUTES || 10),
 };

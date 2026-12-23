@@ -16,7 +16,7 @@ The core problem: many people try to book the same seat at the same moment. Exac
 - Admin role: create venue + seat layout, create event (generates event_seats in one transaction)
 - Public: list events (filter by city/date, keyset pagination), event details, seat map with availability (JOINs)
 
-## Phase 2 — Booking without double-booking (the heart)
+## Phase 2 — Booking without double-booking (the heart) ✅
 - Hold seats inside a transaction with SELECT ... FOR UPDATE (pessimistic locking)
 - Multi-seat bookings lock seats in sorted id order (avoids deadlocks); retry on deadlock error
 - Second strategy: optimistic locking with a version column (UPDATE ... WHERE version = ?), chosen by config (Strategy pattern)
