@@ -1,0 +1,21 @@
+require('dotenv').config({ quiet: true });
+
+const required = ['DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME', 'REDIS_URL', 'JWT_SECRET'];
+const missing = required.filter((name) => !process.env[name]);
+if (missing.length > 0) {
+  throw new Error(`Missing environment variables: ${missing.join(', ')}`);
+}
+
+module.exports = {
+  port: Number(process.env.PORT || 3000),
+  db: {
+    host: process.env.DB_HOST,
+    port: Number(process.env.DB_PORT || 3306),
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME,
+  },
+  redisUrl: process.env.REDIS_URL,
+  jwtSecret: process.env.JWT_SECRET,
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
+};
