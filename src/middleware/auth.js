@@ -15,4 +15,10 @@ function requireAuth(req, res, next) {
   next();
 }
 
-module.exports = { requireAuth };
+// Use after requireAuth
+function requireAdmin(req, res, next) {
+  if (req.user.role !== 'admin') throw httpError('Admins only', 403);
+  next();
+}
+
+module.exports = { requireAuth, requireAdmin };

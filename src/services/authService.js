@@ -42,4 +42,4 @@ async function getUser(id) {
   return user;
 }
 
-module.exports = { signup, login, getUser };
+module.exports = { signup, login, getUser, createToken };

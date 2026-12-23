@@ -9,7 +9,7 @@ The core problem: many people try to book the same seat at the same moment. Exac
 - Jest + Supertest against a separate test database; GitHub Actions CI with MySQL + Redis services
 - .gitignore includes node_modules, .env and CLAUDE.md
 
-## Phase 1 — Schema + catalog (SQL design)
+## Phase 1 — Schema + catalog (SQL design) ✅
 - Tables: venues, seats (row, number, category, price), events (venue, start time), bookings, booking_seats
 - One row per seat per event for availability: event_seats (event_id, seat_id, status, held_until, booking_id, version)
 - Normalized (3NF), foreign keys, UNIQUE constraints, indexes for the real queries
