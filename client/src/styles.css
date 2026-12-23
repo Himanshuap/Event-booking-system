@@ -1,0 +1,51 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1c2430; background: #f5f6f8; }
+h1 { font-size: 1.5rem; margin: 0 0 0.5rem; }
+h2 { font-size: 1.1rem; margin: 0; }
+p { margin: 0.25rem 0; }
+
+header {
+  display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; align-items: center;
+  padding: 0.75rem 1rem; background: #fff; border-bottom: 1px solid #dde1e7;
+}
+nav { display: flex; gap: 0.5rem; }
+main { max-width: 760px; margin: 0 auto; padding: 1.5rem 1rem; }
+
+button {
+  font: inherit; padding: 0.4rem 0.9rem; border: 1px solid #b9c0ca; border-radius: 6px;
+  background: #fff; color: inherit; cursor: pointer;
+}
+button:disabled { cursor: not-allowed; opacity: 0.6; }
+button.primary { background: #1f5fbf; border-color: #1f5fbf; color: #fff; }
+button.link { border: 0; background: none; color: #1f5fbf; padding: 0.75rem 0; }
+
+.login { max-width: 360px; }
+form { display: grid; gap: 0.75rem; }
+label { display: grid; gap: 0.25rem; }
+input { font: inherit; padding: 0.5rem; border: 1px solid #b9c0ca; border-radius: 6px; }
+.error { color: #b3261e; }
+
+.card {
+  display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center;
+  margin: 1rem 0; padding: 1rem; background: #fff; border: 1px solid #dde1e7; border-radius: 8px;
+}
+.actions { display: flex; gap: 0.5rem; }
+.status { font-size: 0.8rem; font-weight: 600; }
+.status.confirmed { color: #1b7a3d; }
+.status.held { color: #9a5b00; }
+.status.expired, .status.cancelled { color: #6b7480; }
+.countdown { font-variant-numeric: tabular-nums; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 1rem; list-style: none; padding: 0; }
+.legend li { display: flex; align-items: center; gap: 0.4rem; }
+.stage { margin: 1rem 0; padding: 0.25rem; text-align: center; background: #dde1e7; border-radius: 6px; }
+.seat-map { overflow-x: auto; }
+.seat-row { display: flex; gap: 6px; margin-bottom: 6px; }
+.row-label { width: 2rem; flex: none; align-self: center; font-weight: 600; }
+.seat { width: 36px; height: 36px; flex: none; padding: 0; border-radius: 6px; font-size: 0.85rem; }
+.seat:disabled { opacity: 1; }
+span.seat { width: 20px; height: 20px; border: 1px solid #b9c0ca; }
+.seat.available { background: #fff; }
+.seat.selected { background: #1f5fbf; border-color: #1f5fbf; color: #fff; }
+.seat.held { background: #ffd98a; border-color: #d9a53a; }
+.seat.booked { background: #7b8492; border-color: #7b8492; color: #fff; }

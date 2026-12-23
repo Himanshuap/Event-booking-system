@@ -37,7 +37,7 @@ The core problem: many people try to book the same seat at the same moment. Exac
 - EXPLAIN on the main queries to prove indexes are used (write results in README)
 - k6 load test: seat map with vs without cache, and a booking burst; real numbers in README
 
-## Phase 5 — Small React frontend (Vite, in /client)
+## Phase 5 — Small React frontend (Vite, in /client) ✅
 - Login/signup, events list, seat map grid (free / held / booked), select seats, hold countdown timer, mock pay, my bookings
 - Minimal styling. Served by Express in production
 

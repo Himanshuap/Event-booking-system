@@ -38,3 +38,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm ci --prefix client
+      - run: npm run client:build

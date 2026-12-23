@@ -2,7 +2,7 @@
 
 Many people try to book the same seat at the same moment. Exactly one may win.
 
-**Stack:** Node 22, Express 5, MySQL 8, Redis, Zod, JWT, Jest. Raw SQL, no ORM.
+**Stack:** Node 22, Express 5, MySQL 8, Redis (cache, rate limits, BullMQ), Zod, JWT, React + Vite, Jest. Raw SQL, no ORM.
 
 ```
 routes → controllers → services → repositories → MySQL
@@ -13,11 +13,20 @@ routes → controllers → services → repositories → MySQL
 ```powershell
 Copy-Item .env.example .env    # then change the secrets
 npm install
+npm install --prefix client
 docker compose up -d --wait    # MySQL on 3307, Redis on 6380
 npm run migrate
 npm run seed                   # admin (from .env) + demo events
-npm run dev                    # http://localhost:3000
+npm run dev                    # API on http://localhost:3000
+npm run client:dev             # second terminal: React app on http://localhost:5173
 npm test                       # uses separate booking_test_* databases
+```
+
+Production mode, where Express serves the built React app on http://localhost:3000:
+
+```powershell
+npm run client:build
+$env:NODE_ENV = "production"; npm start
 ```
 
 ## How double-booking is prevented
