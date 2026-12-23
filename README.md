@@ -15,9 +15,7 @@ Copy-Item .env.example .env    # then change the secrets
 npm install
 npm install --prefix client
 docker compose up -d --wait    # MySQL on 3307, Redis on 6380
-npm run migrate
-npm run seed                   # admin (from .env) + demo events
-npm run dev                    # API on http://localhost:3000
+npm run dev                    # API on http://localhost:3000 (also runs migrations and creates demo data)
 npm run client:dev             # second terminal: React app on http://localhost:5173
 npm test                       # uses separate booking_test_* databases
 ```
@@ -62,7 +60,8 @@ HELD ──pay──▶ CONFIRMED ──cancel──▶ CANCELLED
   └──cancel──▶ CANCELLED
 ```
 
-- `held_until` in MySQL is the source of truth. A BullMQ job releases expired holds every 15 seconds.
+- `held_until` in MySQL is the source of truth. Every 15 seconds the app looks for expired holds
+  and, if there are any, adds a BullMQ job that releases them.
   Paying checks the time too, so a late job can never let an expired hold through.
 - Pay, cancel and expire all lock the booking row first, so they run one after another.
 - `POST /api/bookings` and `POST /api/bookings/:id/pay` need an `Idempotency-Key` header.
@@ -135,3 +134,7 @@ npm run bench:server                # stop `npm run dev` first, both use port 30
 Get-Content bench/seat-map.k6.js -Raw | docker run --rm -i grafana/k6 run -
 Get-Content bench/booking-burst.k6.js -Raw | docker run --rm -i grafana/k6 run -
 ```
+
+## Deploy
+
+Free hosting on Render, TiDB Cloud (MySQL-compatible) and Upstash: see [DEPLOY.md](DEPLOY.md).

@@ -14,9 +14,14 @@ async function createSeats(db, venueId, seats) {
   );
 }
 
+async function findId(db, { name, city }) {
+  const [rows] = await db.query('SELECT id FROM venues WHERE city = ? AND name = ?', [city, name]);
+  return rows[0]?.id;
+}
+
 async function findAll() {
   const [rows] = await pool.query('SELECT id, name, city FROM venues ORDER BY city, name');
   return rows;
 }
 
-module.exports = { create, createSeats, findAll };
+module.exports = { create, createSeats, findId, findAll };

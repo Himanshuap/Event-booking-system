@@ -80,6 +80,8 @@ async function cancelBooking({ userId, bookingId }) {
   return cancelled;
 }
 
+const hasExpiredHolds = async () => (await eventSeatRepository.findExpiredBookingIds(1)).length > 0;
+
 // Called by the background job. Returns how many bookings expired.
 async function releaseExpiredHolds() {
   const bookingIds = await eventSeatRepository.findExpiredBookingIds(EXPIRE_BATCH_SIZE);
@@ -104,4 +106,6 @@ async function releaseExpiredHolds() {
 
 const listBookings = (userId) => bookingRepository.findByUser(userId, MY_BOOKINGS_LIMIT);
 
-module.exports = { holdSeats, payBooking, cancelBooking, releaseExpiredHolds, listBookings };
+module.exports = {
+  holdSeats, payBooking, cancelBooking, hasExpiredHolds, releaseExpiredHolds, listBookings,
+};

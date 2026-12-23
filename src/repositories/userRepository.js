@@ -21,4 +21,13 @@ async function findById(id) {
   return rows[0];
 }
 
-module.exports = { create, findByEmail, findById };
+// Creates the admin, or gives an existing account the admin role and this password
+async function saveAdmin(db, { email, passwordHash }) {
+  await db.query(
+    `INSERT INTO users (name, email, password_hash, role) VALUES ('Admin', ?, ?, 'admin')
+     ON DUPLICATE KEY UPDATE password_hash = ?, role = 'admin'`,
+    [email, passwordHash, passwordHash]
+  );
+}
+
+module.exports = { saveAdmin, create, findByEmail, findById };

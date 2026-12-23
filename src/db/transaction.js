@@ -3,6 +3,10 @@ const pool = require('./pool');
 
 const MAX_ATTEMPTS = 5;
 
+// TiDB has no own error code for the second one: it gave up on a row that many others wanted too
+const canRetry = (err) =>
+  err.code === 'ER_LOCK_DEADLOCK' || err.sqlMessage === 'pessimistic lock retry limit reached';
+
 async function runOnce(work) {
   const connection = await pool.getConnection();
   try {
@@ -20,14 +24,14 @@ async function runOnce(work) {
 }
 
 // Runs work(connection) in one transaction: commit if it succeeds, rollback if it throws.
-// On a deadlock MySQL rolls back one of the two transactions, so running it again is safe.
+// After a deadlock everything was rolled back, so running it again is safe.
 // work() may therefore run more than once: it must only touch the database.
 async function withTransaction(work) {
   for (let attempt = 1; ; attempt++) {
     try {
       return await runOnce(work);
     } catch (err) {
-      if (err.code !== 'ER_LOCK_DEADLOCK' || attempt === MAX_ATTEMPTS) throw err;
+      if (!canRetry(err) || attempt === MAX_ATTEMPTS) throw err;
       // A short random wait, so the same transactions do not collide again
       await sleep(Math.random() * 20 * attempt);
     }

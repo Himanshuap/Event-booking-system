@@ -30,4 +30,4 @@ async function createVenue({ name, city, sections }) {
   }
 }
 
-module.exports = { createVenue, listVenues: venueRepository.findAll };
+module.exports = { buildSeats, createVenue, listVenues: venueRepository.findAll };

@@ -51,4 +51,9 @@ async function findById(id, db = pool) {
   return rows[0];
 }
 
-module.exports = { create, findPage, findById };
+async function hasAny() {
+  const [rows] = await pool.query('SELECT id FROM events LIMIT 1');
+  return rows.length > 0;
+}
+
+module.exports = { hasAny, create, findPage, findById };

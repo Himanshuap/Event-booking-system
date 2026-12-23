@@ -1,4 +1,6 @@
 // Load this first: points the app at a separate database and Redis index for measurements.
+// Empty = ignored, even if .env sets it: bench/setup.js drops its database
+process.env.DATABASE_URL = '';
 require('dotenv').config({ quiet: true });
 
 process.env.DB_NAME = 'booking_test_bench';

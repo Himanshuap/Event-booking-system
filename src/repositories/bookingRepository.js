@@ -34,10 +34,13 @@ async function updateStatus(db, id, status) {
   await db.query('UPDATE bookings SET status = ? WHERE id = ?', [status, id]);
 }
 
+// ANY_VALUE: a booking has one event and one venue. MySQL knows that from the keys, TiDB does not.
 // heldUntil comes from event_seats only while those seats still belong to this booking
 const SELECT_DETAILS = `
   SELECT b.id, b.status, b.created_at AS createdAt,
-         e.id AS eventId, e.name AS event, e.starts_at AS startsAt, v.name AS venue, v.city,
+         ANY_VALUE(e.id) AS eventId, ANY_VALUE(e.name) AS event,
+         ANY_VALUE(e.starts_at) AS startsAt,
+         ANY_VALUE(v.name) AS venue, ANY_VALUE(v.city) AS city,
          GROUP_CONCAT(CONCAT(s.row_label, s.seat_number) ORDER BY s.id SEPARATOR ', ') AS seats,
          CAST(SUM(bs.price_paise) AS UNSIGNED) AS totalPaise,
          MIN(CASE WHEN es.booking_id = b.id THEN es.held_until END) AS heldUntil
