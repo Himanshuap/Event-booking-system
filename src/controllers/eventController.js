@@ -13,7 +13,7 @@ async function get(req, res) {
 }
 
 async function seatMap(req, res) {
-  res.json({ seats: await eventService.getSeatMap(req.valid.params.id) });
+  res.type('json').send(await eventService.getSeatMapJson(req.valid.params.id));
 }
 
 module.exports = { create, list, get, seatMap };

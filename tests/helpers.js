@@ -28,7 +28,7 @@ const createVenue = (overrides = {}) =>
 async function createEventWithSeats() {
   const venue = await createVenue();
   const event = await eventService.createEvent({ venueId: venue.id, name: 'Show', startsAt: inDays(5) });
-  const seats = await eventService.getSeatMap(event.id);
+  const { seats } = JSON.parse(await eventService.getSeatMapJson(event.id));
   return { eventId: event.id, seatIds: seats.map((seat) => seat.id) };
 }
 

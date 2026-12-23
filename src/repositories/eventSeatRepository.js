@@ -17,7 +17,7 @@ async function findSeatMap(eventId) {
      FROM event_seats es
      JOIN seats s ON s.id = es.seat_id
      WHERE es.event_id = ?
-     ORDER BY s.id`,
+     ORDER BY es.seat_id`,
     [eventId]
   );
   return rows;

@@ -31,7 +31,7 @@ The core problem: many people try to book the same seat at the same moment. Exac
 - Idempotency-Key header on create/confirm: same key → same result, never a duplicate booking (stored with a UNIQUE constraint)
 - Cancel a confirmed booking → seats become available again
 
-## Phase 4 — Performance + protection
+## Phase 4 — Performance + protection ✅
 - Redis cache for the seat map (cache-aside), invalidated whenever a seat changes
 - Rate limiting with Redis (login per IP, booking per user) → 429
 - EXPLAIN on the main queries to prove indexes are used (write results in README)

@@ -4,6 +4,7 @@ const bookingRepository = require('../repositories/bookingRepository');
 const eventSeatRepository = require('../repositories/eventSeatRepository');
 const eventService = require('./eventService');
 const idempotencyService = require('./idempotencyService');
+const seatMapCache = require('./seatMapCache');
 const { assertCanMove } = require('./bookingStates');
 const pessimistic = require('./locking/pessimistic');
 const optimistic = require('./locking/optimistic');
@@ -20,7 +21,7 @@ async function holdSeats({ userId, eventId, seatIds, idempotencyKey }) {
   // then wants 1, and both wait forever (deadlock).
   const sortedIds = [...seatIds].sort((a, b) => a - b);
 
-  return idempotencyService.runOnce(
+  const booking = await idempotencyService.runOnce(
     { userId, key: idempotencyKey, request: { action: 'hold', eventId, seatIds: sortedIds } },
     async (connection) => {
       const event = await eventService.getEvent(eventId, connection);
@@ -32,6 +33,8 @@ async function holdSeats({ userId, eventId, seatIds, idempotencyKey }) {
       return bookingRepository.findDetails(connection, bookingId);
     }
   );
+  await seatMapCache.invalidate(eventId);
+  return booking;
 }
 
 // Someone else's booking gives 404, not 403, so nobody can find out which ids exist
@@ -43,7 +46,7 @@ async function lockOwnBooking(connection, { userId, bookingId }) {
 
 // Mock payment: always succeeds, so paying and confirming are one step
 async function payBooking({ userId, bookingId, idempotencyKey }) {
-  return idempotencyService.runOnce(
+  const paid = await idempotencyService.runOnce(
     { userId, key: idempotencyKey, request: { action: 'pay', bookingId } },
     async (connection) => {
       const booking = await lockOwnBooking(connection, { userId, bookingId });
@@ -58,10 +61,12 @@ async function payBooking({ userId, bookingId, idempotencyKey }) {
       return bookingRepository.findDetails(connection, bookingId);
     }
   );
+  await seatMapCache.invalidate(paid.eventId);
+  return paid;
 }
 
 async function cancelBooking({ userId, bookingId }) {
-  return withTransaction(async (connection) => {
+  const cancelled = await withTransaction(async (connection) => {
     const booking = await lockOwnBooking(connection, { userId, bookingId });
     assertCanMove(booking.status, 'CANCELLED');
     const { startsAt } = await eventService.getEvent(booking.eventId, connection);
@@ -71,6 +76,8 @@ async function cancelBooking({ userId, bookingId }) {
     await eventSeatRepository.release(connection, bookingId);
     return bookingRepository.findDetails(connection, bookingId);
   });
+  await seatMapCache.invalidate(cancelled.eventId);
+  return cancelled;
 }
 
 // Called by the background job. Returns how many bookings expired.
@@ -79,15 +86,18 @@ async function releaseExpiredHolds() {
   let released = 0;
   for (const bookingId of bookingIds) {
     // One small transaction per booking, so locks are held only briefly
-    const expired = await withTransaction(async (connection) => {
+    const expiredEventId = await withTransaction(async (connection) => {
       const booking = await bookingRepository.lockById(connection, bookingId);
       // It may have been paid or cancelled between the search and the lock
-      if (booking.status !== 'HELD') return false;
+      if (booking.status !== 'HELD') return null;
       await bookingRepository.updateStatus(connection, bookingId, 'EXPIRED');
       await eventSeatRepository.release(connection, bookingId);
-      return true;
+      return booking.eventId;
     });
-    if (expired) released++;
+    if (expiredEventId) {
+      await seatMapCache.invalidate(expiredEventId);
+      released++;
+    }
   }
   return released;
 }

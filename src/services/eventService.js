@@ -1,6 +1,7 @@
 const withTransaction = require('../db/transaction');
 const eventRepository = require('../repositories/eventRepository');
 const eventSeatRepository = require('../repositories/eventSeatRepository');
+const seatMapCache = require('./seatMapCache');
 const httpError = require('../utils/httpError');
 
 async function createEvent({ venueId, name, startsAt }) {
@@ -36,11 +37,18 @@ async function getEvent(id, db) {
   return event;
 }
 
-async function getSeatMap(eventId) {
+// Returns the response body as JSON text.
+// Cache-aside: look in Redis, otherwise read MySQL and save the result in Redis
+async function getSeatMapJson(eventId) {
+  const cached = await seatMapCache.get(eventId);
+  if (cached) return cached;
+
   const seats = await eventSeatRepository.findSeatMap(eventId);
   // Every event has at least one seat, so no rows means no event
   if (seats.length === 0) throw httpError('Event not found', 404);
-  return seats;
+  const json = JSON.stringify({ seats });
+  await seatMapCache.set(eventId, json);
+  return json;
 }
 
-module.exports = { createEvent, listEvents, getEvent, getSeatMap };
+module.exports = { createEvent, listEvents, getEvent, getSeatMapJson };

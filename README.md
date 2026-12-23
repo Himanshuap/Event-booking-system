@@ -60,3 +60,69 @@ HELD ──pay──▶ CONFIRMED ──cancel──▶ CANCELLED
   Same key = same saved result. The key is stored in the same transaction as the booking, with
   `UNIQUE (user_id, idempotency_key)`. A failed request does not use up its key.
 - The payment is a mock and always succeeds. With a real provider, never call it while holding row locks.
+
+## Performance and protection
+
+- **Cache-aside:** the seat map response is cached in Redis for 10 seconds and deleted after every hold,
+  payment, cancel and expiry (after the commit). In a rare race a reader can put an old map back; it lives
+  10 seconds at most and cannot cause a double booking, because booking always checks MySQL.
+- **Rate limits (fixed window in Redis):** login 10/min per IP, booking 20/min per user → 429 with `Retry-After`.
+- If Redis is down, the cache and rate limits are skipped and the API keeps working.
+
+### EXPLAIN: which index each query uses
+
+`npm run bench:setup`, then `npm run explain`. It runs the app's real queries on a separate database with
+2,001 events, 200,500 event_seats and 20,000 bookings.
+
+| Query | Table read first | Index | Rows (estimate) | Extra sorting? |
+|---|---|---|---|---|
+| Event list, first page | events (range) | `idx_events_starts_at` | 1,001 (stops after 11) | No |
+| Event list, after a cursor | events (range) | `idx_events_starts_at` | 501 (stops after 11) | No |
+| Event list, one city | venues (ref) → events (ref) | `uq_venues_city_name`, `idx_events_venue_starts_at` | 5 × 19 | Yes, a small one |
+| Seat map | event_seats (ref) | `uq_event_seats` | 100 of 200,500 | No |
+| Lock seats `FOR UPDATE` | event_seats (range) | `PRIMARY` | 3 | No |
+| Find expired holds | event_seats (range) | `idx_event_seats_expiry` | 50 | No (temporary table for DISTINCT) |
+| My bookings | bookings (ref) | `idx_bookings_user` | 20 of 20,000 | No, reads the index backwards |
+
+All other joined tables are read by primary key.
+
+- EXPLAIN showed a filesort on the seat map. Sorting by `es.seat_id` instead of `s.id` (same value) removed it,
+  because `(event_id, seat_id)` is already in that order.
+- If *every* event is upcoming, MySQL scans the whole events table for the first page. With past events in
+  the table, as in this data set, it uses the index.
+
+### k6 load tests
+
+Measured on one Windows laptop with k6, MySQL and Redis all in Docker, so compare the numbers with each other,
+not with a real server.
+
+**Seat map, 500 seats (46 KB), 50 users, 15 s, two runs each**
+
+| | Requests/s | Median | p95 |
+|---|---|---|---|
+| Without cache | 483 / 436 | 101 / 110 ms | 131 / 154 ms |
+| With cache | 574 / 579 | 76 / 80 ms | 162 / 128 ms |
+
+About 25% more requests per second. p95 did not clearly improve. The cache also removes the seat map query
+from MySQL. The first version was *slower* than no cache (443 vs 493 requests/s): it parsed the cached JSON and
+Express turned it into text again, about 0.9 ms of CPU per request. Now the finished JSON text is cached and sent as it is.
+
+**Booking burst, 100 parallel users, 2,000 bookings of 2 seats, 500 seats** (rate limits raised for the test)
+
+| | Booked (201) | Taken (409) | Errors | Seats held | Requests/s | Median | p95 |
+|---|---|---|---|---|---|---|---|
+| Pessimistic | 209 | 1,791 | 0 | 418 = 209 × 2 | 201 | 301 ms | 524 ms |
+| Optimistic | 217 | 1,783 | 0 | 434 = 217 × 2 | 201 | 293 ms | 507 ms |
+
+No seat was sold twice. The two strategies are equally fast here.
+
+```powershell
+npm run bench:setup                 # fresh data, run again before each burst
+$env:SEAT_MAP_CACHE = "off"         # or "on"
+$env:LOCK_STRATEGY = "pessimistic"  # or "optimistic"
+npm run bench:server                # stop `npm run dev` first, both use port 3000
+
+# in a second terminal
+Get-Content bench/seat-map.k6.js -Raw | docker run --rm -i grafana/k6 run -
+Get-Content bench/booking-burst.k6.js -Raw | docker run --rm -i grafana/k6 run -
+```

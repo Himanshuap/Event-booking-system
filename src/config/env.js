@@ -25,5 +25,9 @@ module.exports = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
   lockStrategy,
   holdMinutes: Number(process.env.HOLD_MINUTES || 10),
+  seatMapCache: process.env.SEAT_MAP_CACHE !== 'off',
+  // Requests per minute
+  loginRateLimit: Number(process.env.LOGIN_RATE_LIMIT || 10),
+  bookingRateLimit: Number(process.env.BOOKING_RATE_LIMIT || 20),
   expiryJobEveryMs: Number(process.env.EXPIRY_JOB_EVERY_MS || 15000),
 };
