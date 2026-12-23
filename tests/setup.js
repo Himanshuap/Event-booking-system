@@ -1,5 +1,10 @@
+const { once } = require('events');
 const pool = require('../src/db/pool');
 const redis = require('../src/db/redis');
+
+beforeAll(async () => {
+  if (redis.status !== 'ready') await once(redis, 'ready');
+});
 
 beforeEach(async () => {
   // Safety net: this deletes all rows, so it must never point at the dev database
