@@ -2,6 +2,9 @@
 // Empty = ignored, even if .env sets it: bench/setup.js drops its database
 process.env.DATABASE_URL = '';
 require('dotenv').config({ quiet: true });
+if (process.env.DB_SSL === 'true') {
+  throw new Error('DB_SSL=true means a hosted database. Benchmarks only run on a local one.');
+}
 
 process.env.DB_NAME = 'booking_test_bench';
 const redisUrl = new URL(process.env.REDIS_URL);

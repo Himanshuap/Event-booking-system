@@ -9,7 +9,11 @@ services:
     healthCheckPath: /health
     envVars:
       # Asked for in the Render dashboard
-      - key: DATABASE_URL
+      - key: DB_HOST
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
         sync: false
       - key: REDIS_URL
         sync: false
@@ -19,6 +23,12 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_NAME
+        value: booking
+      - key: DB_SSL
+        value: "true"
       - key: NODE_ENV
         value: production
       - key: LOCK_STRATEGY

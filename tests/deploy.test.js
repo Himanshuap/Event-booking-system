@@ -2,7 +2,7 @@ const mysql = require('mysql2/promise');
 const request = require('supertest');
 const app = require('../src/app');
 const env = require('../src/config/env');
-const parseDatabaseUrl = require('../src/config/databaseUrl');
+const { parseDatabaseUrl, parseDbVariables } = require('../src/config/database');
 const migrate = require('../src/db/migrate');
 const pool = require('../src/db/pool');
 const eventSeatRepository = require('../src/repositories/eventSeatRepository');
@@ -29,6 +29,28 @@ describe('DATABASE_URL', () => {
 
   test('the tests never use it', () => {
     expect(env.db.database).toMatch(/^booking_test_/);
+  });
+});
+
+describe('DB_* variables', () => {
+  const variables = {
+    DB_HOST: 'db.example.com', DB_PORT: '4000', DB_USER: 'abc.root', DB_PASSWORD: 'p@ss/%41', DB_NAME: 'booking',
+  };
+  const expected = {
+    host: 'db.example.com', port: 4000, user: 'abc.root', password: 'p@ss/%41', database: 'booking',
+  };
+
+  test('DB_SSL=true gives the same TLS settings as DATABASE_URL', () => {
+    const { ssl } = parseDatabaseUrl('mysql://u:p@h:4000/booking');
+    expect(parseDbVariables({ ...variables, DB_SSL: 'true' })).toEqual({ ...expected, ssl });
+  });
+
+  test.each([undefined, '', 'false'])('no TLS for local MySQL: DB_SSL=%s', (DB_SSL) => {
+    expect(parseDbVariables({ ...variables, DB_SSL })).toEqual(expected);
+  });
+
+  test('a typo in DB_SSL is an error, not a connection without TLS', () => {
+    expect(() => parseDbVariables({ ...variables, DB_SSL: 'yes' })).toThrow('DB_SSL must be');
   });
 });
 

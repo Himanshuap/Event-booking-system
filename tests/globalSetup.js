@@ -6,6 +6,7 @@ const { MAX_WORKERS, testDbName } = require('./testDb');
 
 // Recreates the test databases from the migrations, so every run starts clean.
 module.exports = async () => {
+  if (env.db.ssl) throw new Error('DB_SSL=true means a hosted database. Tests only run on a local one.');
   const { database, ...server } = env.db;
   const workerIds = Array.from({ length: MAX_WORKERS }, (_, i) => i + 1);
 

@@ -1,7 +1,7 @@
 require('dotenv').config({ quiet: true });
-const parseDatabaseUrl = require('./databaseUrl');
+const { parseDatabaseUrl, parseDbVariables } = require('./database');
 
-// Hosted database: one DATABASE_URL (TLS). Local MySQL: the DB_* variables.
+// The database comes from DATABASE_URL (always TLS) if it is set, otherwise from the DB_* variables.
 const { DATABASE_URL } = process.env;
 const required = ['REDIS_URL', 'JWT_SECRET'];
 if (!DATABASE_URL) required.push('DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME');
@@ -17,15 +17,7 @@ if (!['pessimistic', 'optimistic'].includes(lockStrategy)) {
 
 module.exports = {
   port: Number(process.env.PORT || 3000),
-  db: DATABASE_URL
-    ? parseDatabaseUrl(DATABASE_URL)
-    : {
-        host: process.env.DB_HOST,
-        port: Number(process.env.DB_PORT || 3306),
-        user: process.env.DB_USER,
-        password: process.env.DB_PASSWORD,
-        database: process.env.DB_NAME,
-      },
+  db: DATABASE_URL ? parseDatabaseUrl(DATABASE_URL) : parseDbVariables(process.env),
   redisUrl: process.env.REDIS_URL,
   // Addresses of the proxies in front of the app, so req.ip is the visitor and not the proxy
   trustProxy: process.env.TRUST_PROXY || false,

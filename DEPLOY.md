@@ -3,8 +3,8 @@
 One Render web service runs the API and the React app. Use the **Singapore** region everywhere,
 because the app makes several database calls per request.
 
-`render.yaml` sets everything except the four values you type in: `DATABASE_URL`, `REDIS_URL`,
-`ADMIN_EMAIL` and `ADMIN_PASSWORD`. Never commit these. The names of some dashboard buttons may change.
+`render.yaml` sets everything except the six values you type in: `DB_HOST`, `DB_USER`, `DB_PASSWORD`,
+`REDIS_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Never commit these. The names of some dashboard buttons may change.
 
 ## 1. Database: TiDB Cloud Starter
 
@@ -15,15 +15,19 @@ because the app makes several database calls per request.
    CREATE DATABASE booking;
    ```
 3. Click **Connect**, choose the **public** endpoint and generate a password. Copy it, it is shown only once.
-4. Build the URL from the host, user name (with its prefix, like `abc123.root`) and password:
-   ```
-   mysql://abc123.root:PASSWORD@gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/booking
-   ```
-   It must end in `/booking`. You do not add TLS options or a certificate: the app always uses TLS for
-   `DATABASE_URL`. If the password has special characters, encode it first:
-   ```powershell
-   [uri]::EscapeDataString("your password")
-   ```
+4. Note these three values. Copy them exactly as shown, without encoding anything:
+
+   | Variable | Example |
+   |---|---|
+   | `DB_HOST` | `gateway01.ap-southeast-1.prod.aws.tidbcloud.com` |
+   | `DB_USER` | `abc123.root` (with its prefix) |
+   | `DB_PASSWORD` | the generated password |
+
+   `render.yaml` already sets `DB_PORT=4000`, `DB_NAME=booking` and `DB_SSL=true` (TLS on, certificate
+   checked). You do not need to download a certificate.
+
+One `DATABASE_URL` (`mysql://user:password@host:4000/booking`, special characters encoded) also works.
+If it is set, the app ignores the `DB_*` variables.
 
 ## 2. Redis: Upstash
 
@@ -34,13 +38,18 @@ because the app makes several database calls per request.
    rediss://default:PASSWORD@NAME.upstash.io:6379
    ```
 
-## 3. Test both URLs from your computer (optional)
+## 3. Test both services from your computer (optional)
 
 This creates the tables, the admin and the demo events in the hosted database.
 
 ```powershell
 npm run client:build
-$env:DATABASE_URL = "mysql://..."
+$env:DB_HOST = "gateway01...tidbcloud.com"
+$env:DB_PORT = "4000"
+$env:DB_USER = "abc123.root"
+$env:DB_PASSWORD = 'the password'    # single quotes, so PowerShell does not change a $
+$env:DB_NAME = "booking"
+$env:DB_SSL = "true"
 $env:REDIS_URL = "rediss://..."
 $env:ADMIN_EMAIL = "you@example.com"
 $env:ADMIN_PASSWORD = "a long password"
@@ -48,8 +57,8 @@ $env:NODE_ENV = "production"
 npm start          # look for "Created the admin and demo events", then open http://localhost:3000
 ```
 
-Close this terminal afterwards, so the hosted URLs are gone. (`npm test` and `npm run bench:*` ignore
-`DATABASE_URL`, because they delete data.)
+Close this terminal afterwards, so the hosted values are gone. (`npm test` and `npm run bench:*` delete data, so they
+ignore `DATABASE_URL` and refuse to run with `DB_SSL=true`.)
 
 ## 4. GitHub
 
@@ -65,11 +74,11 @@ The **Actions** tab should show a green CI run.
 ## 5. Render
 
 1. At https://dashboard.render.com choose **New → Blueprint** and connect the repository.
-2. Render reads `render.yaml` and asks for four values:
+2. Render reads `render.yaml` and asks for six values:
 
    | Variable | Value |
    |---|---|
-   | `DATABASE_URL` | from step 1 |
+   | `DB_HOST`, `DB_USER`, `DB_PASSWORD` | from step 1 |
    | `REDIS_URL` | from step 2 |
    | `ADMIN_EMAIL` | your admin login |
    | `ADMIN_PASSWORD` | a long, unique password, because the site is public |
@@ -83,8 +92,11 @@ The **Actions** tab should show a green CI run.
    ```
    (The first two lines are missing if you did step 3.)
 
-After this, every push to the branch deploys again. To change one of the four values later, use the
+After this, every push to the branch deploys again. To change one of the six values later, use the
 service's **Environment** page: Render ignores `sync: false` values when a blueprint is updated.
+
+If your service was created when `render.yaml` still used `DATABASE_URL`: add `DB_HOST`, `DB_USER` and
+`DB_PASSWORD` on that page yourself, then delete `DATABASE_URL`, because it wins over the `DB_*` variables.
 
 ## 6. Check the live app
 
@@ -129,7 +141,9 @@ run once a minute). `/health` also sends no Redis command, because Render calls 
 |---|---|
 | `DATABASE_URL must look like ...` | The URL needs a user, a host and `/booking` at the end |
 | `Unknown database 'booking'` | Run `CREATE DATABASE booking;` (step 1) |
-| `Access denied` | Wrong password, not encoded, or the user name has no prefix |
+| `Missing environment variables: DB_HOST, ...` | Add them on the service's **Environment** page |
+| `Connections using insecure transport are prohibited` | `DB_SSL` is not `true` |
+| `Access denied` | Wrong password, or the user name has no prefix. In `DATABASE_URL` the password must be encoded; in `DB_PASSWORD` it must not. |
 | `/health` says `redis: down` | Use the `rediss://` TCP URL. The app works without Redis, but expired holds are not released. |
 | `Could not get the startup lock` | Another start is still running. Render tries again. |
 | Everyone shares one login limit | The proxy addresses changed. Compare `TRUST_PROXY` in `render.yaml` with https://www.cloudflare.com/ips/ |
