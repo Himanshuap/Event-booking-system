@@ -2,8 +2,10 @@
 function errorHandler(err, req, res, next) {
   const status = err.status || 500;
   if (status >= 500) console.error(err);
-  // Never leak internal details (SQL, stack traces) to the client
-  res.status(status).json({ error: status >= 500 ? 'Internal server error' : err.message });
+  // Never leak internal details (SQL, stack traces) to the client.
+  // publicMessage is set by hand, so it is safe to show.
+  const message = status >= 500 ? err.publicMessage || 'Internal server error' : err.message;
+  res.status(status).json({ error: message });
 }
 
 module.exports = errorHandler;

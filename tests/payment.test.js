@@ -141,7 +141,9 @@ describe('creating the order', () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     razorpayDown = true;
     const held = await post('/api/bookings', token, { eventId, seatIds: [seatIds[0]] });
-    expect((await pay(held.body.booking.id)).status).toBe(500);
+    const failed = await pay(held.body.booking.id);
+    expect(failed.status).toBe(502);
+    expect(failed.body.error).toBe('Payment is not available right now, please try again');
     razorpayDown = false;
     expect((await pay(held.body.booking.id)).status).toBe(200);
   });
@@ -314,6 +316,18 @@ describe('late payment', () => {
   });
 });
 
+test('if Razorpay rejects the keys, the reason is logged but not shown to the customer', async () => {
+  const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+  fetch.mockImplementation(async () =>
+    Response.json({ error: { description: 'Authentication failed' } }, { status: 401 })
+  );
+  const held = await post('/api/bookings', token, { eventId, seatIds: [seatIds[0]] });
+  const res = await pay(held.body.booking.id);
+  expect(res.status).toBe(502);
+  expect(res.body.error).toBe('Payment is not available right now, please try again');
+  expect(log.mock.calls[0][0].message).toContain('401 Authentication failed');
+});
+
 describe('PAYMENT_PROVIDER', () => {
   test('with mock, /verify and the webhook do not exist and Razorpay is never called', async () => {
     env.paymentProvider = 'mock';
@@ -329,6 +343,8 @@ describe('PAYMENT_PROVIDER', () => {
     [{ PAYMENT_PROVIDER: 'paypal' }, 'PAYMENT_PROVIDER must be mock or razorpay'],
     [{ PAYMENT_PROVIDER: 'razorpay', RAZORPAY_KEY_SECRET: '' }, 'RAZORPAY_KEY_SECRET'],
     [{ PAYMENT_PROVIDER: 'razorpay', RAZORPAY_KEY_ID: 'rzp_live_1' }, 'must be a test key'],
+    [{ PAYMENT_PROVIDER: 'razorpay', RAZORPAY_KEY_ID: 'rzp_test_...' }, 'still a placeholder'],
+    [{ PAYMENT_PROVIDER: 'razorpay', RAZORPAY_KEY_SECRET: 'your key secret' }, 'still a placeholder'],
   ])('the app does not start with %j', (settings, message) => {
     const result = spawnSync(process.execPath, ['-e', "require('./src/config/env')"], {
       encoding: 'utf8',

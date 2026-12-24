@@ -21,6 +21,16 @@ if (missing.length > 0) {
 if (paymentProvider === 'razorpay' && !process.env.RAZORPAY_KEY_ID.startsWith('rzp_test_')) {
   throw new Error('RAZORPAY_KEY_ID must be a test key (rzp_test_...)');
 }
+// Real keys are only letters and digits. Placeholder text would start fine and then fail at Pay.
+if (
+  paymentProvider === 'razorpay' &&
+  !(/^rzp_test_[A-Za-z0-9]+$/.test(process.env.RAZORPAY_KEY_ID) &&
+    /^[A-Za-z0-9]+$/.test(process.env.RAZORPAY_KEY_SECRET))
+) {
+  throw new Error(
+    'RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET is still a placeholder: copy the real test keys from the Razorpay dashboard'
+  );
+}
 
 const lockStrategy = process.env.LOCK_STRATEGY || 'pessimistic';
 if (!['pessimistic', 'optimistic'].includes(lockStrategy)) {

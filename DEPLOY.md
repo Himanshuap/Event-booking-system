@@ -181,7 +181,8 @@ run once a minute). `/health` also sends no Redis command, because Render calls 
 | `/health` says `redis: down` | Use the `rediss://` TCP URL. The app works without Redis, but expired holds are not released. |
 | `Could not get the startup lock` | Another start is still running. Render tries again. |
 | `RAZORPAY_KEY_ID must be a test key` | You copied a live key. Switch the dashboard to Test Mode |
-| `Razorpay POST /orders: 401` | The key id and key secret do not belong together, or have a typo |
+| `RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET is still a placeholder` | Copy the real Key Id and Key Secret from the dashboard |
+| Pay shows "Payment is not available right now", log shows `Razorpay POST /orders: 401` | The key id and key secret do not belong together, or have a typo |
 | Razorpay shows the webhook as failed with 400 | `RAZORPAY_WEBHOOK_SECRET` differs from the secret in the webhook settings |
 | ... failed with 404 | The URL is wrong, or `PAYMENT_PROVIDER` is not `razorpay` |
 | Everyone shares one login limit | The proxy addresses changed. Compare `TRUST_PROXY` in `render.yaml` with https://www.cloudflare.com/ips/ |

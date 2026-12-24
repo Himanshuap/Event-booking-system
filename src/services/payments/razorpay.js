@@ -35,7 +35,15 @@ async function pay({ userId, bookingId }) {
 }
 
 async function createPayment({ bookingId, amountPaise }) {
-  const orderId = await razorpayClient.createOrder({ bookingId, amountPaise });
+  let orderId;
+  try {
+    orderId = await razorpayClient.createOrder({ bookingId, amountPaise });
+  } catch (err) {
+    // Bad keys, timeout or no network. The error handler logs the real reason.
+    err.status = 502;
+    err.publicMessage = 'Payment is not available right now, please try again';
+    throw err;
+  }
   // If a parallel request saved its order first, use that one. Ours is never shown to anyone.
   await paymentRepository.create(pool, { bookingId, orderId, amountPaise });
   return paymentRepository.findByBookingId(pool, bookingId);
