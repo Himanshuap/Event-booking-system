@@ -1,6 +1,8 @@
 // Runs before each test file, before any app code is loaded.
 // Empty = ignored, even if .env sets it. Tests delete data: they must never use the hosted database.
 process.env.DATABASE_URL = '';
+// The same for Razorpay: tests never call the real one, even if .env has keys
+process.env.PAYMENT_PROVIDER = 'mock';
 require('dotenv').config({ quiet: true });
 const { testDbName } = require('./testDb');
 

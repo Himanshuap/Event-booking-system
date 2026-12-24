@@ -102,14 +102,16 @@ test('a migration that stopped halfway is finished by the next run', async () =>
   await connection.query('DROP DATABASE IF EXISTS ??', [name]);
   await connection.query('CREATE DATABASE ??', [name]);
   await migrate({ ...env.db, database: name });
-  // As if 002 had stopped before its last table, and 003 had never run
-  await connection.query('DROP TABLE ??.booking_seats, ??.idempotency_keys', [name, name]);
+  // As if 002 had stopped before its last table, and 003 and 004 had never run
+  await connection.query('DROP TABLE ??.booking_seats, ??.idempotency_keys, ??.payments, ??.webhook_events', [
+    name, name, name, name,
+  ]);
   await connection.query("DELETE FROM ??.migrations WHERE name NOT LIKE '001%'", [name]);
 
-  expect(await migrate({ ...env.db, database: name })).toHaveLength(2);
+  expect(await migrate({ ...env.db, database: name })).toHaveLength(3);
   expect(await migrate({ ...env.db, database: name })).toEqual([]);
   const [tables] = await connection.query('SHOW TABLES FROM ??', [name]);
-  expect(tables).toHaveLength(9);
+  expect(tables).toHaveLength(11);
   await connection.query('DROP DATABASE ??', [name]);
   await connection.end();
 });

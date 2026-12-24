@@ -3,6 +3,7 @@ const env = require('./config/env');
 const pool = require('./db/pool');
 const redis = require('./db/redis');
 const startExpiryJob = require('./jobs/expiryJob');
+const startRefundJob = require('./jobs/refundJob');
 const prepareDatabase = require('./startup');
 
 const SHUTDOWN_LIMIT_MS = 10_000;
@@ -10,6 +11,7 @@ const SHUTDOWN_LIMIT_MS = 10_000;
 async function start() {
   await prepareDatabase();
   const stopExpiryJob = await startExpiryJob();
+  const stopRefundJob = startRefundJob();
 
   const server = app.listen(env.port, (err) => {
     if (err) throw err;
@@ -21,6 +23,7 @@ async function start() {
     console.log('Shutting down');
     setTimeout(() => process.exit(1), SHUTDOWN_LIMIT_MS).unref();
     await new Promise((resolve) => server.close(resolve));
+    stopRefundJob();
     await stopExpiryJob();
     await pool.end();
     redis.disconnect();

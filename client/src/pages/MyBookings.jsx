@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { dateTime, rupees } from '../format.js';
+import { openCheckout } from '../razorpay.js';
 
 function secondsUntil(time) {
   return Math.max(0, Math.ceil((new Date(time) - Date.now()) / 1000));
@@ -37,17 +38,33 @@ function BookingCard({ booking, onChange }) {
   const canCancel =
     (canPay || booking.status === 'CONFIRMED') && new Date(booking.startsAt) > new Date();
 
-  async function send(action, idempotencyKey) {
+  async function run(work) {
     setBusy(true);
     setError('');
     try {
-      const data = await api(`/bookings/${booking.id}/${action}`, { method: 'POST', idempotencyKey });
-      onChange(data.booking);
+      await work();
     } catch (err) {
       setError(err.message);
     } finally {
       setBusy(false);
     }
+  }
+
+  async function pay() {
+    const { booking: paid, checkout } = await api(`/bookings/${booking.id}/pay`, {
+      method: 'POST',
+      idempotencyKey: `pay-${booking.id}`, // paid only once, so its id makes a natural key
+    });
+    if (paid) return onChange(paid); // mock payment: already done
+
+    const result = await openCheckout(checkout, secondsUntil(booking.heldUntil));
+    if (!result) return; // closed without paying
+    // Never trust "success" from the browser: the server checks the signature
+    onChange((await api('/payments/verify', { method: 'POST', body: result })).booking);
+  }
+
+  async function cancel() {
+    onChange((await api(`/bookings/${booking.id}/cancel`, { method: 'POST' })).booking);
   }
 
   const status = booking.status === 'HELD' && timeUp ? 'EXPIRED' : booking.status;
@@ -62,13 +79,10 @@ function BookingCard({ booking, onChange }) {
         {error && <p className="error" role="alert">{error}</p>}
       </div>
       <div className="actions">
-        {/* A booking is paid only once, so its id makes a natural idempotency key */}
         {canPay && (
-          <button className="primary" disabled={busy} onClick={() => send('pay', `pay-${booking.id}`)}>
-            Pay (mock)
-          </button>
+          <button className="primary" disabled={busy} onClick={() => run(pay)}>Pay</button>
         )}
-        {canCancel && <button disabled={busy} onClick={() => send('cancel')}>Cancel</button>}
+        {canCancel && <button disabled={busy} onClick={() => run(cancel)}>Cancel</button>}
       </div>
     </article>
   );

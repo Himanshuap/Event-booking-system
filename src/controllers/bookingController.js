@@ -1,4 +1,5 @@
 const bookingService = require('../services/bookingService');
+const paymentService = require('../services/paymentService');
 
 async function create(req, res) {
   const booking = await bookingService.holdSeats({
@@ -10,12 +11,12 @@ async function create(req, res) {
 }
 
 async function pay(req, res) {
-  const booking = await bookingService.payBooking({
+  const result = await paymentService.pay({
     userId: req.user.id,
     bookingId: req.valid.params.id,
     idempotencyKey: req.valid.headers['idempotency-key'],
   });
-  res.json({ booking });
+  res.json(result); // { booking } from the mock, { checkout } from Razorpay
 }
 
 async function cancel(req, res) {

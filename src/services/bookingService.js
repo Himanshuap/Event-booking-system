@@ -44,20 +44,29 @@ async function lockOwnBooking(connection, { userId, bookingId }) {
   return booking;
 }
 
+// Locks the booking and checks that it can still be paid
+async function lockPayableBooking(connection, { userId, bookingId }) {
+  const booking = await lockOwnBooking(connection, { userId, bookingId });
+  assertCanMove(booking.status, 'CONFIRMED');
+  // Check the time here too: the background job may not have run yet
+  if (await eventSeatRepository.hasExpiredHold(connection, bookingId)) {
+    throw httpError('This hold has expired, please select your seats again', 409);
+  }
+}
+
+// Only call this after locking the booking and checking its status and time
+async function confirmLockedBooking(connection, bookingId) {
+  await bookingRepository.updateStatus(connection, bookingId, 'CONFIRMED');
+  await eventSeatRepository.markBooked(connection, bookingId);
+}
+
 // Mock payment: always succeeds, so paying and confirming are one step
 async function payBooking({ userId, bookingId, idempotencyKey }) {
   const paid = await idempotencyService.runOnce(
     { userId, key: idempotencyKey, request: { action: 'pay', bookingId } },
     async (connection) => {
-      const booking = await lockOwnBooking(connection, { userId, bookingId });
-      assertCanMove(booking.status, 'CONFIRMED');
-      // Check the time here too: the background job may not have run yet
-      if (await eventSeatRepository.hasExpiredHold(connection, bookingId)) {
-        throw httpError('This hold has expired, please select your seats again', 409);
-      }
-
-      await bookingRepository.updateStatus(connection, bookingId, 'CONFIRMED');
-      await eventSeatRepository.markBooked(connection, bookingId);
+      await lockPayableBooking(connection, { userId, bookingId });
+      await confirmLockedBooking(connection, bookingId);
       return bookingRepository.findDetails(connection, bookingId);
     }
   );
@@ -107,5 +116,6 @@ async function releaseExpiredHolds() {
 const listBookings = (userId) => bookingRepository.findByUser(userId, MY_BOOKINGS_LIMIT);
 
 module.exports = {
-  holdSeats, payBooking, cancelBooking, hasExpiredHolds, releaseExpiredHolds, listBookings,
+  holdSeats, lockPayableBooking, confirmLockedBooking, payBooking, cancelBooking,
+  hasExpiredHolds, releaseExpiredHolds, listBookings,
 };

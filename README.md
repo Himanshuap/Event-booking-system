@@ -72,7 +72,37 @@ HELD ──pay──▶ CONFIRMED ──cancel──▶ CANCELLED
 - `POST /api/bookings` and `POST /api/bookings/:id/pay` need an `Idempotency-Key` header.
   Same key = same saved result. The key is stored in the same transaction as the booking, with
   `UNIQUE (user_id, idempotency_key)`. A failed request does not use up its key.
-- The payment is a mock and always succeeds. With a real provider, never call it while holding row locks.
+
+## Payments: mock or Razorpay (Test Mode)
+
+`PAYMENT_PROVIDER` picks the strategy. `mock` (default) always succeeds and needs no keys, so tests and CI use it.
+`razorpay` uses the real Razorpay API with test keys; the app refuses to start with a live key.
+
+```
+browser                    this API                              Razorpay
+   │ POST /api/bookings/7/pay ▶│ HELD? amount from MySQL              │
+   │                           │ create the order (or reuse it) ─────▶│
+   │◀──────── order id ────────│                                      │
+   │ popup: the customer pays ────────────────────────────────────────▶│
+   │ POST /api/payments/verify▶│ check signature ─┐                   │
+   │                           │                  ├▶ lock booking,     │
+   │                           │ check signature ─┘  confirm once     │
+   │                           │◀── POST /api/webhooks/razorpay ──────│
+```
+
+- **Why two ways to confirm:** `/verify` is fast, but the customer may close the browser after paying. The webhook still arrives.
+- **Exactly once:** both use the same function. It locks the booking row, and only a payment that is still `CREATED`
+  is handled. The second one finds it done and changes nothing.
+- **Signatures (HMAC-SHA256):** `/verify` checks `order_id|payment_id` with the key secret, the webhook checks the raw
+  body with the webhook secret. Both compare with `crypto.timingSafeEqual`.
+- **Duplicate webhooks:** `X-Razorpay-Event-Id` is a primary key, saved in the same transaction as the confirmation.
+  If that fails, the id is rolled back too and Razorpay's next attempt works.
+- **Late payment:** if the hold is over or was cancelled, the payment becomes `REFUND_PENDING`, and is refunded after the
+  commit. A failed refund is tried again every minute. The refund's idempotency key prevents a double refund.
+- Razorpay is never called inside a transaction, so a slow answer cannot keep rows locked.
+- **Not included:** cancelling a booking that is already paid frees the seats but does not refund the money.
+
+To try it, put test keys in `.env` and use the test card in [DEPLOY.md](DEPLOY.md#7-razorpay-test-mode).
 
 ## Performance and protection
 

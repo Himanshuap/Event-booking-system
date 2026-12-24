@@ -44,3 +44,10 @@ The core problem: many people try to book the same seat at the same moment. Exac
 ## Phase 6 — Production + deploy ✅
 - pino logs with request id, /health (MySQL + Redis), graceful shutdown, helmet + CORS
 - Deploy on free tiers (managed MySQL + Redis + Render); README with architecture diagram, live link, screenshot
+
+## Phase 7 — Razorpay payments (Test Mode) ✅
+- PAYMENT_PROVIDER = mock (default) or razorpay (Strategy pattern)
+- payments table: one order per booking, amount from the database
+- /payments/verify (HMAC signature) and a webhook (raw body, each event id once) confirm the booking exactly once
+- Payment after the hold ended → refunded through the API, with retries
+- Razorpay Checkout popup in the React app

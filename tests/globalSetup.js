@@ -1,4 +1,5 @@
 process.env.DATABASE_URL = ''; // see env.js
+process.env.PAYMENT_PROVIDER = 'mock';
 const mysql = require('mysql2/promise');
 const env = require('../src/config/env');
 const migrate = require('../src/db/migrate');

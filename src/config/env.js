@@ -5,9 +5,21 @@ const { parseDatabaseUrl, parseDbVariables } = require('./database');
 const { DATABASE_URL } = process.env;
 const required = ['REDIS_URL', 'JWT_SECRET'];
 if (!DATABASE_URL) required.push('DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME');
+const paymentProvider = process.env.PAYMENT_PROVIDER || 'mock';
+if (!['mock', 'razorpay'].includes(paymentProvider)) {
+  throw new Error('PAYMENT_PROVIDER must be mock or razorpay');
+}
+if (paymentProvider === 'razorpay') {
+  required.push('RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET');
+}
 const missing = required.filter((name) => !process.env[name]);
 if (missing.length > 0) {
   throw new Error(`Missing environment variables: ${missing.join(', ')}`);
+}
+
+// This is a demo: never take real money by accident
+if (paymentProvider === 'razorpay' && !process.env.RAZORPAY_KEY_ID.startsWith('rzp_test_')) {
+  throw new Error('RAZORPAY_KEY_ID must be a test key (rzp_test_...)');
 }
 
 const lockStrategy = process.env.LOCK_STRATEGY || 'pessimistic';
@@ -26,6 +38,10 @@ module.exports = {
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
   lockStrategy,
+  paymentProvider,
+  razorpayKeyId: process.env.RAZORPAY_KEY_ID,
+  razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET,
+  razorpayWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET,
   holdMinutes: Number(process.env.HOLD_MINUTES || 10),
   seatMapCache: process.env.SEAT_MAP_CACHE !== 'off',
   // Requests per minute
