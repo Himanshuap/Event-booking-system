@@ -2,6 +2,8 @@ const request = require('supertest');
 const jwt = require('jsonwebtoken');
 const app = require('../src/app');
 const pool = require('../src/db/pool');
+const userRepository = require('../src/repositories/userRepository');
+const { createEventWithSeats, get, post } = require('./helpers');
 
 const user = { name: 'Asha', email: 'asha@example.com', password: 'password123' };
 const signup = (body = user) => request(app).post('/api/auth/signup').send(body);
@@ -54,6 +56,27 @@ test('/me needs a valid token', async () => {
   expect((await request(app).get('/api/auth/me')).status).toBe(401);
   expect((await me('garbage')).status).toBe(401);
   expect((await me(jwt.sign({ role: 'admin' }, 'other-secret', { subject: '1' }))).status).toBe(401);
+});
+
+test('a valid token for a deleted user gets 401, not 500', async () => {
+  const { eventId, seatIds } = await createEventWithSeats();
+  const { token, user: { id } } = (await signup()).body;
+  await pool.query('DELETE FROM users WHERE id = ?', [id]);
+
+  const booking = await post('/api/bookings', token, { eventId, seatIds: [seatIds[0]] });
+  expect(booking.status).toBe(401);
+  expect(booking.body).toEqual({ error: 'Invalid or expired token' });
+  expect((await get('/api/auth/me', token)).status).toBe(401);
+});
+
+test('a database error while checking the token is a 500, so users are not logged out', async () => {
+  const { token } = (await signup()).body;
+  const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+  const find = jest.spyOn(userRepository, 'findById').mockRejectedValue(new Error('down'));
+  const res = await get('/api/auth/me', token);
+  find.mockRestore();
+  log.mockRestore();
+  expect(res.status).toBe(500);
 });
 
 test('invalid JSON and unknown routes return JSON errors', async () => {

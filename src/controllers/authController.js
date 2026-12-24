@@ -9,7 +9,7 @@ async function login(req, res) {
 }
 
 async function me(req, res) {
-  res.json({ user: await authService.getUser(req.user.id) });
+  res.json({ user: req.user });
 }
 
 module.exports = { signup, login, me };

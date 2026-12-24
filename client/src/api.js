@@ -13,7 +13,7 @@ export async function api(path, { method = 'GET', body, idempotencyKey } = {}) {
   const res = await fetch(`/api${path}`, { method, headers, body: body && JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    // The login expired: tell App to show the login page
+    // The login expired or the user no longer exists: tell App to show the login page
     if (res.status === 401 && getToken()) window.dispatchEvent(new Event('logged-out'));
     const error = new Error(data.error || 'Something went wrong');
     error.status = res.status;

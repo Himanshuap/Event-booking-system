@@ -38,7 +38,7 @@ async function login({ email, password }) {
 
 async function getUser(id) {
   const user = await userRepository.findById(id);
-  if (!user) throw httpError('User not found', 404);
+  if (!user) throw httpError('Invalid or expired token', 401);
   return user;
 }
 
