@@ -32,6 +32,7 @@ async function main() {
   await explain('1. Event list, first page', () => eventRepository.findPage({ from, limit: 11 }));
   await explain('2. Event list, page after a cursor', () => eventRepository.findPage({ cursor, limit: 11 }));
   await explain('3. Event list, one city', () => eventRepository.findPage({ from, city: 'City 5', limit: 11 }));
+  await explain('3b. Event list, one category', () => eventRepository.findPage({ from, category: 'music', limit: 11 }));
   await explain('4. Seat map', () => eventSeatRepository.findSeatMap(eventId));
   await explain('5. Lock seats (FOR UPDATE)', () => eventSeatRepository.lockByIds(pool, eventId, seatIds));
   await explain('6. Find expired holds', () => eventSeatRepository.findExpiredBookingIds(100));

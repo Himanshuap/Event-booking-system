@@ -1,16 +1,16 @@
 const pool = require('../db/pool');
 
-async function create(db, { venueId, name, startsAt }) {
+async function create(db, { venueId, name, category, startsAt }) {
   const [result] = await db.query(
-    'INSERT INTO events (venue_id, name, starts_at) VALUES (?, ?, ?)',
-    [venueId, name, startsAt]
+    'INSERT INTO events (venue_id, name, category, starts_at) VALUES (?, ?, ?, ?)',
+    [venueId, name, category, startsAt]
   );
   return result.insertId;
 }
 
 // Keyset pagination: continue after the last row seen, instead of OFFSET,
 // which reads and throws away every earlier row.
-async function findPage({ city, from, to, cursor, limit }) {
+async function findPage({ city, category, from, to, cursor, limit }) {
   const where = ['e.starts_at >= ?'];
   const params = [cursor ? cursor.startsAt : from];
 
@@ -26,10 +26,15 @@ async function findPage({ city, from, to, cursor, limit }) {
     where.push('v.city = ?');
     params.push(city);
   }
+  if (category) {
+    where.push('e.category = ?');
+    params.push(category);
+  }
 
   // `where` only contains the fixed strings above; user input always goes through ?
   const [rows] = await pool.query(
-    `SELECT e.id, e.name, e.starts_at AS startsAt, v.name AS venue, v.city
+    `SELECT e.id, e.name, e.category, e.starts_at AS startsAt, v.name AS venue, v.city,
+            (SELECT MIN(s.price_paise) FROM seats s WHERE s.venue_id = v.id) AS fromPaise
      FROM events e
      JOIN venues v ON v.id = e.venue_id
      WHERE ${where.join(' AND ')}
@@ -42,7 +47,7 @@ async function findPage({ city, from, to, cursor, limit }) {
 
 async function findById(id, db = pool) {
   const [rows] = await db.query(
-    `SELECT e.id, e.name, e.starts_at AS startsAt, v.name AS venue, v.city
+    `SELECT e.id, e.name, e.category, e.starts_at AS startsAt, v.name AS venue, v.city
      FROM events e
      JOIN venues v ON v.id = e.venue_id
      WHERE e.id = ?`,
@@ -56,4 +61,12 @@ async function hasAny() {
   return rows.length > 0;
 }
 
-module.exports = { hasAny, create, findPage, findById };
+async function hasUpcoming(db, { venueId, name }) {
+  const [rows] = await db.query(
+    'SELECT id FROM events WHERE venue_id = ? AND name = ? AND starts_at > UTC_TIMESTAMP() LIMIT 1',
+    [venueId, name]
+  );
+  return rows.length > 0;
+}
+
+module.exports = { hasAny, hasUpcoming, create, findPage, findById };

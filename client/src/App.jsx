@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Icon } from './categories.jsx';
 import { clearToken, getToken, saveToken } from './api.js';
 import Login from './pages/Login.jsx';
 import Events from './pages/Events.jsx';
 import SeatMap from './pages/SeatMap.jsx';
 import MyBookings from './pages/MyBookings.jsx';
+
+const TICKET = 'M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4V7zM14 7v10';
 
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(Boolean(getToken()));
@@ -35,12 +38,18 @@ export default function App() {
   return (
     <>
       <header>
-        <strong>Event Booking</strong>
-        <nav>
-          <button onClick={() => setPage('events')}>Events</button>
-          <button onClick={() => setPage('bookings')}>My bookings</button>
-          <button onClick={logout}>Log out</button>
-        </nav>
+        <div className="header-inner">
+          <span className="brand"><Icon path={TICKET} size={26} /> Event Booking</span>
+          <nav>
+            <button aria-current={page !== 'bookings' ? 'page' : undefined} onClick={() => setPage('events')}>
+              Events
+            </button>
+            <button aria-current={page === 'bookings' ? 'page' : undefined} onClick={() => setPage('bookings')}>
+              My bookings
+            </button>
+            <button onClick={logout}>Log out</button>
+          </nav>
+        </div>
       </header>
       <main>
         {page === 'events' && (

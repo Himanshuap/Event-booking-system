@@ -51,3 +51,8 @@ The core problem: many people try to book the same seat at the same moment. Exac
 - /payments/verify (HMAC signature) and a webhook (raw body, each event id once) confirm the booking exactly once
 - Payment after the hold ended → refunded through the API, with retries
 - Razorpay Checkout popup in the React app
+
+## Phase 8 — UI polish + demo data ✅
+- 25 demo events in 5 cities and 5 categories; missing ones are added at every start, never twice
+- Event category (indexed) with city and category filters; event cards with "from ₹X"
+- Seat map colored by price tier, status badges, consistent design

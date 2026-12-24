@@ -5,6 +5,12 @@ import { dateTime, rupees } from '../format.js';
 const REFRESH_MS = 5000;
 const MAX_SEATS = 10;
 
+// The different price tiers of the seats, most expensive first
+function findTiers(seats) {
+  const tiers = new Map(seats.map((s) => [`${s.category} ${s.pricePaise}`, s]));
+  return [...tiers.values()].sort((a, b) => b.pricePaise - a.pricePaise);
+}
+
 export default function SeatMap({ event, onHeld }) {
   const [seats, setSeats] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -57,46 +63,65 @@ export default function SeatMap({ event, onHeld }) {
     }
   }
 
+  const tiers = findTiers(seats);
+  // tier-1 is the most expensive. There are 3 colors, so any cheaper tier shares the last one
+  const tierClass = (seat) => {
+    const index = tiers.findIndex(
+      (t) => t.category === seat.category && t.pricePaise === seat.pricePaise
+    );
+    return `tier-${Math.min(index + 1, 3)}`;
+  };
+  const seatClass = (seat) => {
+    if (isSelected(seat)) return 'selected';
+    return seat.status === 'AVAILABLE' ? tierClass(seat) : seat.status.toLowerCase();
+  };
+
   const rows = Object.entries(Object.groupBy(seats, (seat) => seat.row));
 
   return (
     <>
       <h1>{event.name}</h1>
-      <p>{dateTime(event.startsAt)} · {event.venue}, {event.city}</p>
+      <p className="muted">{dateTime(event.startsAt)} · {event.venue}, {event.city}</p>
 
       <ul className="legend">
-        <li><span className="seat available" /> Free</li>
+        {tiers.map((tier) => (
+          <li key={`${tier.category} ${tier.pricePaise}`}>
+            <span className={`seat ${tierClass(tier)}`} /> {tier.category} {rupees(tier.pricePaise)}
+          </li>
+        ))}
         <li><span className="seat selected" /> Selected</li>
         <li><span className="seat held" /> Held</li>
         <li><span className="seat booked" /> Booked</li>
       </ul>
 
-      <div className="stage">Stage</div>
       <div className="seat-map">
-        {rows.map(([row, rowSeats]) => (
-          <div key={row} className="seat-row">
-            <span className="row-label">{row}</span>
-            {rowSeats.map((seat) => (
-              <button
-                key={seat.id}
-                className={`seat ${isSelected(seat) ? 'selected' : seat.status.toLowerCase()}`}
-                disabled={
-                  seat.status !== 'AVAILABLE' || (!isSelected(seat) && selected.length === MAX_SEATS)
-                }
-                aria-pressed={isSelected(seat)}
-                aria-label={`Seat ${seat.row}${seat.number}, ${seat.status.toLowerCase()}, ${rupees(seat.pricePaise)}`}
-                title={`${seat.category} · ${rupees(seat.pricePaise)}`}
-                onClick={() => toggle(seat)}
-              >
-                {seat.number}
-              </button>
-            ))}
-          </div>
-        ))}
+        <div className="seat-area">
+          <div className="stage">Stage</div>
+          {rows.map(([row, rowSeats]) => (
+            <div key={row} className="seat-row">
+              <span className="row-label">{row}</span>
+              {rowSeats.map((seat) => (
+                <button
+                  key={seat.id}
+                  className={`seat ${seatClass(seat)}`}
+                  disabled={
+                    seat.status !== 'AVAILABLE' || (!isSelected(seat) && selected.length === MAX_SEATS)
+                  }
+                  aria-pressed={isSelected(seat)}
+                  aria-label={`Seat ${seat.row}${seat.number}, ${seat.category}, ${seat.status.toLowerCase()}, ${rupees(seat.pricePaise)}`}
+                  data-tip={`${seat.row}${seat.number} · ${seat.category} · ${rupees(seat.pricePaise)}`}
+                  onClick={() => toggle(seat)}
+                >
+                  {seat.number}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
 
       {error && <p className="error" role="alert">{error}</p>}
-      <div className="card">
+      <div className="card checkout">
         <span>
           {selected.length
             ? `${selected.map((s) => `${s.row}${s.number}`).join(', ')} · ${rupees(total)}`

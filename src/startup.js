@@ -24,11 +24,11 @@ async function prepareDatabase() {
       console.warn('ADMIN_EMAIL or ADMIN_PASSWORD is not set, skipping the demo data');
       return;
     }
-    const seeded = await seedService.seedIfEmpty({
+    const added = await seedService.seedDemoEvents({
       email: env.adminEmail,
       password: env.adminPassword,
     });
-    if (seeded) console.log('Created the admin and demo events');
+    if (added > 0) console.log(`Added ${added} demo events`);
   } finally {
     await connection.end(); // also releases the lock
   }

@@ -16,8 +16,9 @@ const steps = [
     ${numbers(100)} SELECT v.id, CHAR(65 + (i - 1) DIV 10), (i - 1) % 10 + 1, 'Regular', 50000
     FROM venues v JOIN n`],
   // Half in the past, like a real system. If every event is upcoming, MySQL prefers a full table scan.
-  ['2,000 events', `INSERT INTO events (venue_id, name, starts_at)
-    ${numbers(2000)} SELECT 1 + i % 100, CONCAT('Event ', i), NOW() + INTERVAL i - 1000 HOUR FROM n`],
+  ['2,000 events', `INSERT INTO events (venue_id, name, category, starts_at)
+    ${numbers(2000)} SELECT 1 + i % 100, CONCAT('Event ', i),
+      ELT(1 + i % 5, 'music', 'comedy', 'tech', 'sports', 'theatre'), NOW() + INTERVAL i - 1000 HOUR FROM n`],
   ['200,000 event_seats', `INSERT INTO event_seats (event_id, seat_id)
     SELECT e.id, s.id FROM events e JOIN seats s ON s.venue_id = e.venue_id`],
   ['20,000 bookings', `INSERT INTO bookings (id, user_id, event_id, status)

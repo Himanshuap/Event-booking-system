@@ -122,12 +122,14 @@ To try it, put test keys in `.env` and use the test card in [DEPLOY.md](DEPLOY.m
 | Event list, first page | events (range) | `idx_events_starts_at` | 1,001 (stops after 11) | No |
 | Event list, after a cursor | events (range) | `idx_events_starts_at` | 501 (stops after 11) | No |
 | Event list, one city | venues (ref) → events (ref) | `uq_venues_city_name`, `idx_events_venue_starts_at` | 5 × 19 | Yes, a small one |
+| Event list, one category | events (range) | `idx_events_category_starts_at` | 200 (stops after 11) | No |
 | Seat map | event_seats (ref) | `uq_event_seats` | 100 of 200,500 | No |
 | Lock seats `FOR UPDATE` | event_seats (range) | `PRIMARY` | 3 | No |
 | Find expired holds | event_seats (range) | `idx_event_seats_expiry` | 50 | No (temporary table for DISTINCT) |
 | My bookings | bookings (ref) | `idx_bookings_user` | 20 of 20,000 | No, reads the index backwards |
 
-All other joined tables are read by primary key.
+All other joined tables are read by primary key. The "from ₹X" price in the event list is a subquery that reads only
+`idx_seats_venue_price` (a covering index), never the seats themselves.
 
 - EXPLAIN showed a filesort on the seat map. Sorting by `es.seat_id` instead of `s.id` (same value) removed it,
   because `(event_id, seat_id)` is already in that order.

@@ -96,6 +96,31 @@ test('events can be filtered by city and date', async () => {
   expect(await names(`from=${inDays(5).toISOString()}`)).toEqual(['M9']);
 });
 
+test('events can be filtered by category, also together with a city', async () => {
+  const [admin] = await createUsers(1, 'admin');
+  const mumbai = await createVenue();
+  const delhi = await createVenue({ city: 'Delhi' });
+  const create = (venueId, name, category) =>
+    post('/api/events', admin, { venueId, name, category, startsAt: inDays(1).toISOString() });
+  await create(mumbai.id, 'Mumbai music', 'music');
+  await create(delhi.id, 'Delhi music', 'music');
+  await create(mumbai.id, 'Mumbai comedy', 'comedy');
+  expect((await create(mumbai.id, 'No category')).body.event.category).toBe('other');
+  expect((await create(mumbai.id, 'Bad', 'cooking')).status).toBe(400);
+
+  const names = async (query) => (await get(`/api/events?${query}`)).body.events.map((e) => e.name);
+  expect(await names('category=music')).toEqual(['Mumbai music', 'Delhi music']);
+  expect(await names('category=music&city=Delhi')).toEqual(['Delhi music']);
+  expect((await get('/api/events?category=cooking')).status).toBe(400);
+});
+
+test('the event list shows the lowest seat price', async () => {
+  const [admin] = await createUsers(1, 'admin');
+  const venue = await post('/api/venues', admin, venueBody);
+  await eventService.createEvent({ venueId: venue.body.venue.id, name: 'Show', startsAt: inDays(1) });
+  expect((await get('/api/events')).body.events[0].fromPaise).toBe(50000);
+});
+
 test('event details include the venue', async () => {
   const { eventId } = await createEventWithSeats();
   const { body } = await get(`/api/events/${eventId}`);

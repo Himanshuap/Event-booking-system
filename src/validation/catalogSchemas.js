@@ -2,6 +2,7 @@ const { z } = require('zod');
 const { id } = require('./commonSchemas');
 
 const MAX_SEATS = 5000;
+const category = z.enum(['music', 'comedy', 'tech', 'sports', 'theatre', 'other']);
 
 const section = z.object({
   category: z.string().trim().min(1).max(50),
@@ -29,6 +30,7 @@ const createVenueSchema = z.object({
 const createEventSchema = z.object({
   venueId: z.number().int().positive(),
   name: z.string().trim().min(1).max(200),
+  category: category.optional(),
   startsAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
 });
 
@@ -50,6 +52,7 @@ const cursor = z.string().transform((value, ctx) => {
 
 const listEventsSchema = z.object({
   city: z.string().trim().min(1).max(100).optional(),
+  category: category.optional(),
   from: dateFilter.optional(),
   to: dateFilter.optional(),
   cursor: cursor.optional(),

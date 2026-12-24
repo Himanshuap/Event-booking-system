@@ -4,14 +4,14 @@ const eventSeatRepository = require('../repositories/eventSeatRepository');
 const seatMapCache = require('./seatMapCache');
 const httpError = require('../utils/httpError');
 
-async function createEvent({ venueId, name, startsAt }) {
+async function createEvent({ venueId, name, category = 'other', startsAt }) {
   if (startsAt <= new Date()) throw httpError('startsAt must be in the future', 400);
   try {
     // One transaction: an event without its seats must never exist
     return await withTransaction(async (connection) => {
-      const id = await eventRepository.create(connection, { venueId, name, startsAt });
+      const id = await eventRepository.create(connection, { venueId, name, category, startsAt });
       const seatCount = await eventSeatRepository.createForEvent(connection, id, venueId);
-      return { id, venueId, name, startsAt, seatCount };
+      return { id, venueId, name, category, startsAt, seatCount };
     });
   } catch (err) {
     // The foreign key tells us the venue does not exist
@@ -20,10 +20,10 @@ async function createEvent({ venueId, name, startsAt }) {
   }
 }
 
-async function listEvents({ city, from, to, cursor, limit }) {
+async function listEvents({ city, category, from, to, cursor, limit }) {
   // Ask for one extra row to know whether there is a next page
   const rows = await eventRepository.findPage({
-    city, to, cursor, from: from || new Date(), limit: limit + 1,
+    city, category, to, cursor, from: from || new Date(), limit: limit + 1,
   });
   const events = rows.slice(0, limit);
   const last = events.at(-1);

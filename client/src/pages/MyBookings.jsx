@@ -25,8 +25,12 @@ function Countdown({ until, onEnd }) {
 
   const mm = String(Math.floor(seconds / 60)).padStart(2, '0');
   const ss = String(seconds % 60).padStart(2, '0');
-  return <span className="countdown">Pay within {mm}:{ss}</span>;
+  return <span className="countdown"> · {mm}:{ss} left to pay</span>;
 }
+
+const STATUS_LABELS = {
+  HELD: 'Held', CONFIRMED: '✓ Confirmed', CANCELLED: '✕ Cancelled', EXPIRED: 'Expired',
+};
 
 function BookingCard({ booking, onChange }) {
   const [error, setError] = useState('');
@@ -72,10 +76,13 @@ function BookingCard({ booking, onChange }) {
     <article className="card">
       <div>
         <h2>{booking.event}</h2>
-        <p>{dateTime(booking.startsAt)} · {booking.venue}, {booking.city}</p>
-        <p>Seats {booking.seats} · {rupees(booking.totalPaise)}</p>
-        <span className={`status ${status.toLowerCase()}`}>{status}</span>{' '}
-        {canPay && <Countdown until={booking.heldUntil} onEnd={() => setTimeUp(true)} />}
+        <p>{dateTime(booking.startsAt)}</p>
+        <p className="muted">{booking.venue}, {booking.city}</p>
+        <p>Seats {booking.seats} · <strong>{rupees(booking.totalPaise)}</strong></p>
+        <span className={`status ${status.toLowerCase()}`}>
+          {STATUS_LABELS[status]}
+          {canPay && <Countdown until={booking.heldUntil} onEnd={() => setTimeUp(true)} />}
+        </span>
         {error && <p className="error" role="alert">{error}</p>}
       </div>
       <div className="actions">
@@ -105,7 +112,7 @@ export default function MyBookings() {
     <>
       <h1>My bookings</h1>
       {error && <p className="error" role="alert">{error}</p>}
-      {bookings?.length === 0 && <p>You have no bookings yet.</p>}
+      {bookings?.length === 0 && <p className="empty">You have no bookings yet.</p>}
       {bookings?.map((b) => <BookingCard key={b.id} booking={b} onChange={replace} />)}
     </>
   );

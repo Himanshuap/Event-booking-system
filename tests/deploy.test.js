@@ -8,7 +8,10 @@ const pool = require('../src/db/pool');
 const eventSeatRepository = require('../src/repositories/eventSeatRepository');
 const healthRepository = require('../src/repositories/healthRepository');
 const prepareDatabase = require('../src/startup');
-const { get, post } = require('./helpers');
+const seedService = require('../src/services/seedService');
+const { EVENTS } = require('../src/services/demoData');
+const { createUsers, createVenue, inDays, get, post } = require('./helpers');
+const eventService = require('../src/services/eventService');
 
 afterEach(() => jest.restoreAllMocks());
 
@@ -71,9 +74,9 @@ describe('startup', () => {
   test('two servers starting together create the admin and demo events once', async () => {
     await Promise.all([prepareDatabase(), prepareDatabase()]);
     expect(await count('users')).toBe(1);
-    expect(await count('venues')).toBe(2);
-    expect(await count('events')).toBe(3);
-    expect(await count('event_seats')).toBe(3 * 96);
+    expect(await count('venues')).toBe(13);
+    expect(await count('events')).toBe(EVENTS.length);
+    expect(await count('event_seats')).toBe(EVENTS.length * 96);
     expect((await login(admin.password)).body.user.role).toBe('admin');
   });
 
@@ -81,7 +84,7 @@ describe('startup', () => {
     await prepareDatabase();
     env.adminPassword = 'second-password';
     await prepareDatabase();
-    expect(await count('events')).toBe(3);
+    expect(await count('events')).toBe(EVENTS.length);
     expect((await login(admin.password)).status).toBe(200);
     expect((await login('second-password')).status).toBe(401);
   });
@@ -92,7 +95,31 @@ describe('startup', () => {
     expect(await count('users')).toBe(0);
     expect(await count('venues')).toBe(0);
     await prepareDatabase();
-    expect(await count('events')).toBe(3);
+    expect(await count('events')).toBe(EVENTS.length);
+  });
+
+  test('a database that already has events gets only the missing ones', async () => {
+    const venue = await createVenue({ name: 'Harbour Hall' });
+    await eventService.createEvent({ venueId: venue.id, name: 'Indie Music Night', startsAt: inDays(12) });
+    await createUsers(1);
+
+    expect(await seedService.seedDemoEvents(admin)).toBe(EVENTS.length - 1);
+    expect(await seedService.seedDemoEvents(admin)).toBe(0);
+    expect(await count('users')).toBe(1); // not a first run, so the admin is not touched
+  });
+
+  test('a demo event that is over is created again on a new date', async () => {
+    await prepareDatabase();
+    await pool.query("UPDATE events SET starts_at = '2020-01-01' WHERE name = 'Winter Rock Fest'");
+    expect(await seedService.seedDemoEvents(admin)).toBe(1);
+    expect(await seedService.seedDemoEvents(admin)).toBe(0);
+  });
+
+  test('demo events are all upcoming, on different dates', async () => {
+    await prepareDatabase();
+    const { events } = (await get('/api/events?limit=50')).body;
+    expect(events).toHaveLength(EVENTS.length);
+    expect(new Set(events.map((e) => e.startsAt.slice(0, 10))).size).toBe(EVENTS.length);
   });
 });
 
@@ -102,13 +129,14 @@ test('a migration that stopped halfway is finished by the next run', async () =>
   await connection.query('DROP DATABASE IF EXISTS ??', [name]);
   await connection.query('CREATE DATABASE ??', [name]);
   await migrate({ ...env.db, database: name });
-  // As if 002 had stopped before its last table, and 003 and 004 had never run
+  // As if 002 had stopped before its last table, 003 and 004 had never run,
+  // and 005 had stopped after its ALTERs
   await connection.query('DROP TABLE ??.booking_seats, ??.idempotency_keys, ??.payments, ??.webhook_events', [
     name, name, name, name,
   ]);
   await connection.query("DELETE FROM ??.migrations WHERE name NOT LIKE '001%'", [name]);
 
-  expect(await migrate({ ...env.db, database: name })).toHaveLength(3);
+  expect(await migrate({ ...env.db, database: name })).toHaveLength(4);
   expect(await migrate({ ...env.db, database: name })).toEqual([]);
   const [tables] = await connection.query('SHOW TABLES FROM ??', [name]);
   expect(tables).toHaveLength(11);

@@ -22,6 +22,7 @@ export default function Login({ onLogin }) {
 
   return (
     <main className="login">
+      <p className="brand">Event Booking</p>
       <h1>{isSignup ? 'Sign up' : 'Log in'}</h1>
       <form onSubmit={submit}>
         {isSignup && (

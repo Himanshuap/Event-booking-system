@@ -54,7 +54,7 @@ $env:REDIS_URL = "rediss://..."
 $env:ADMIN_EMAIL = "you@example.com"
 $env:ADMIN_PASSWORD = "a long password"
 $env:NODE_ENV = "production"
-npm start          # look for "Created the admin and demo events", then open http://localhost:3000
+npm start          # look for "Added 25 demo events", then open http://localhost:3000
 ```
 
 Close this terminal afterwards, so the hosted values are gone. (`npm test` and `npm run bench:*` delete data, so they
@@ -87,8 +87,8 @@ The **Actions** tab should show a green CI run.
 3. Check that it shows **one** web service on the **Free** plan and no database or Key Value service. Apply it.
 4. The first log should contain:
    ```
-   Migrations: 001_create_users.sql, 002_create_catalog_and_bookings.sql, 003_create_idempotency_keys.sql, 004_create_payments.sql
-   Created the admin and demo events
+   Migrations: 001_create_users.sql, 002_create_catalog_and_bookings.sql, 003_create_idempotency_keys.sql, 004_create_payments.sql, 005_add_event_category.sql
+   Added 25 demo events
    API running on http://localhost:10000
    ```
    (The first two lines are missing if you did step 3.)
@@ -104,7 +104,7 @@ If your service was created when `render.yaml` still used `DATABASE_URL`: add `D
 ```powershell
 $app = "https://YOUR-SERVICE.onrender.com"
 Invoke-RestMethod "$app/health"        # status ok, database up, redis up
-Invoke-RestMethod "$app/api/events"    # 3 demo events
+Invoke-RestMethod "$app/api/events"    # the first 10 of 25 demo events
 ```
 
 - In the browser: sign up → hold seats → pay → cancel.
@@ -149,13 +149,14 @@ While the free Render service sleeps, a webhook can time out (Razorpay waits 5 s
 
 1. Get a database lock, so two servers starting together do not do this twice.
 2. Run the migrations that have not run yet. One that stopped halfway is finished.
-3. If there are no events, create the admin and three demo events (30, 60 and 90 days ahead) in one transaction.
+3. Add the demo events that are missing (`src/services/demoData.js`, 5 to 100 days ahead) in one transaction.
+   The admin is created too, but only if there are no events yet.
 4. Start the server.
 
 So changing `ADMIN_PASSWORD` later does **not** change the password. To reset it, set the variables from step 3
 in a terminal and run `npm run seed`.
 
-The demo events are over after 90 days, and then the list is empty. Add new ones with `POST /api/events` as admin.
+A demo event that is over is created again on a new date at the next start, so the list does not run empty.
 
 ## Free limits
 

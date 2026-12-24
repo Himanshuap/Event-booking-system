@@ -1,4 +1,4 @@
-// Creates the admin from .env (or resets its password), and demo events if there are none.
+// Creates the admin from .env (or resets its password), and adds missing demo events.
 const env = require('../src/config/env');
 const pool = require('../src/db/pool');
 const redis = require('../src/db/redis');
@@ -10,8 +10,8 @@ async function seed() {
 
   await seedService.saveAdmin(admin);
   console.log('Admin ready');
-  const seeded = await seedService.seedIfEmpty(admin);
-  console.log(seeded ? 'Demo events created' : 'Events already exist, skipping demo data');
+  const added = await seedService.seedDemoEvents(admin);
+  console.log(`Added ${added} demo events`);
 }
 
 seed()
