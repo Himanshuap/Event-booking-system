@@ -41,6 +41,6 @@ The core problem: many people try to book the same seat at the same moment. Exac
 - Login/signup, events list, seat map grid (free / held / booked), select seats, hold countdown timer, mock pay, my bookings
 - Minimal styling. Served by Express in production
 
-## Phase 6 — Production + deploy
+## Phase 6 — Production + deploy ✅
 - pino logs with request id, /health (MySQL + Redis), graceful shutdown, helmet + CORS
 - Deploy on free tiers (managed MySQL + Redis + Render); README with architecture diagram, live link, screenshot

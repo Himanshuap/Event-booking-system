@@ -1,5 +1,10 @@
 # Event Booking System
 
+**Live:** https://event-booking-pu5e.onrender.com
+
+> Runs on Render's free plan, which sleeps after 15 minutes without traffic, so the first load can take about 1 minute.
+> The live app uses TiDB Cloud (MySQL-compatible) and Upstash Redis. Local development uses real MySQL 8.
+
 Many people try to book the same seat at the same moment. Exactly one may win.
 
 **Stack:** Node 22, Express 5, MySQL 8, Redis (cache, rate limits, BullMQ), Zod, JWT, React + Vite, Jest. Raw SQL, no ORM.
