@@ -7,6 +7,10 @@
 
 Many people try to book the same seat at the same moment. Exactly one may win.
 
+![Events page with city and category filters](docs/events.png)
+
+![Seat map with price tiers, held and booked seats](docs/seat-map.png)
+
 **Stack:** Node 22, Express 5, MySQL 8, Redis (cache, rate limits, BullMQ), Zod, JWT, React + Vite, Jest. Raw SQL, no ORM.
 
 ```
